@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>약사 업무와 AI 활용 설문</title>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--ink:#1d2330;--mute:#667085;--line:#e4e7ec;--pri:#2f6fed;--pri2:#e8f0fe;--ok:#12a150}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard","Noto Sans KR","Malgun Gothic",sans-serif;line-height:1.6;font-size:16px}
+.wrap{max-width:720px;margin:0 auto;padding:20px 16px 80px}
+header h1{font-size:24px;margin:8px 0 4px}
+header p{color:var(--mute);margin:4px 0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;margin:14px 0}
+.pick{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.pick button{padding:16px 12px;border:2px solid var(--line);background:#fff;border-radius:12px;font-size:16px;cursor:pointer;text-align:left}
+.pick button b{display:block;font-size:17px}
+.pick button span{color:var(--mute);font-size:14px}
+.pick button.on{border-color:var(--pri);background:var(--pri2)}
+.sec{font-size:14px;font-weight:700;color:var(--pri);margin:26px 0 4px;letter-spacing:.02em}
+.q label.qt{display:block;font-weight:600;margin-bottom:10px}
+.q .no{display:inline-block;background:var(--pri);color:#fff;border-radius:6px;font-size:13px;padding:1px 7px;margin-right:6px}
+textarea,input[type=text]{width:100%;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font:inherit;background:#fcfcfd}
+textarea{min-height:96px;resize:vertical}
+textarea:focus,input:focus{outline:2px solid var(--pri2);border-color:var(--pri)}
+.opts{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 10px}
+.opts label{border:1px solid var(--line);border-radius:999px;padding:6px 12px;cursor:pointer;font-size:15px;background:#fff}
+.opts input{margin-right:6px}
+.opts label:has(input:checked){border-color:var(--pri);background:var(--pri2)}
+.sub{font-size:14px;color:var(--mute);margin:6px 0 4px}
+.bar{position:sticky;top:0;background:var(--bg);padding:8px 0;z-index:5}
+.prog{height:6px;background:var(--line);border-radius:6px;overflow:hidden}
+.prog i{display:block;height:100%;width:0;background:var(--pri);transition:width .2s}
+.prog-t{font-size:13px;color:var(--mute);margin-top:4px}
+.actions{display:flex;flex-direction:column;gap:10px}
+.btn{padding:14px;border-radius:12px;border:0;font-size:16px;font-weight:700;cursor:pointer}
+.btn.p{background:var(--pri);color:#fff}
+.btn.s{background:#fff;border:1px solid var(--line);color:var(--ink)}
+.note{font-size:14px;color:var(--mute)}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#1d2330;color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.on{opacity:1}
+.hide{display:none}
+.saved{color:var(--ok);font-size:13px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>약사 업무와 AI 활용 설문</h1>
+  <p>약국·제약 현장에서 실제로 시간과 돈을 빼앗는 일이 무엇인지 알아보려는 설문입니다. 약 20~30분 걸립니다.</p>
+  <p class="note">정답은 없습니다. 지난 1~4주 사이에 실제로 겪은 일을 떠올려 편하게 적어 주세요. 적는 내용은 이 기기에 자동 저장되니 중간에 닫아도 이어서 쓸 수 있습니다. 환자·회사 기밀 정보는 적지 말아 주세요.</p>
+</header>
+
+<div class="card">
+  <div style="font-weight:700;margin-bottom:10px">어느 쪽에 해당하시나요?</div>
+  <div class="pick">
+    <button type="button" data-s="pharmacy"><b>지역약국 약사</b><span>개국·근무약사</span></button>
+    <button type="button" data-s="ra"><b>제약사 인허가(RA) 약사</b><span>재직·휴직 포함</span></button>
+  </div>
+  <div style="margin-top:14px">
+    <div class="sub">성함 또는 호칭 (선택)</div>
+    <input type="text" id="who" placeholder="예: 홍길동 약사">
+  </div>
+</div>
+
+<div id="form" class="hide">
+  <div class="bar"><div class="prog"><i id="pg"></i></div><div class="prog-t"><span id="pgt">0 / 11</span> <span id="sv" class="saved"></span></div></div>
+  <div id="qs"></div>
+  <div class="card">
+    <div class="q"><label class="qt">마지막으로 하고 싶은 말씀이 있으면 적어 주세요. (선택)</label><textarea data-k="etc"></textarea></div>
+  </div>
+  <div class="card actions">
+    <button class="btn p" id="share">응답 보내기 (카카오톡·문자 등)</button>
+    <button class="btn s" id="copy">응답 전체 복사하기</button>
+    <button class="btn s" id="dl">응답 파일로 저장하기</button>
+    <div class="note">「응답 보내기」를 누르면 휴대폰 공유 창이 열립니다. 설문을 보내 준 사람에게 카카오톡이나 문자로 보내 주세요. 공유 창이 안 뜨면 「응답 전체 복사하기」를 누른 뒤 대화창에 붙여 넣어 주시면 됩니다.</div>
+  </div>
+</div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const S = {
+ pharmacy:{title:"지역약국 약사용",sections:[
+  {name:"1. 하루 업무와 병목",qs:[
+   {t:"어제(또는 최근 가장 바빴던 하루) 출근부터 마감까지, 조제·복약지도 외에 가장 시간을 많이 뺏긴 행정 일 3가지를 순서대로 꼽아 주세요."},
+   {t:"도매상에서 약이 들어올 때 종이 거래명세표를 확인하고 청구프로그램에 입력·월말 대사하는 데 일주일에 얼마나 걸리나요? 단가 오류나 수량 누락을 놓친 적이 있으신가요?",opts:{name:"주당 시간",type:"radio",v:["1시간 미만","1~3시간","3~5시간","5시간 이상"]}},
+   {t:"약국에 쌓인 불용재고·유효기간 임박약 반품은 보통 몇 달에 한 번, 어떤 방식으로 정리하시나요? 반품을 보냈는데 정산이 누락되거나 늦어져서 손해 본 경험이 있으신가요?"},
+   {t:"요즘 품절약 때문에 대체조제를 하거나 심평원 사후통보·팩스 통보를 처리하는 건이 하루나 일주일에 몇 건 정도 되나요? 제일 번거로운 단계는 어디인가요?"},
+   {t:"복약지도나 일반약·건기식 상담을 할 때 외국인 환자, 다제약물 어르신, 유사약·상호작용 확인 때문에 곤란하거나 시간이 오래 걸린 상황이 최근에 있었나요?"}]},
+  {name:"2. 지금 쓰는 도구와 빈틈",qs:[
+   {t:"지금 쓰시는 청구프로그램(PM+20, 유팜 등)과 주문 플랫폼(바로팜, 도매몰 등)에 매달 유지보수비·부가서비스비를 대략 얼마나 내고 계신가요?",ph:"예: 청구프로그램 월 3만 원, 주문 플랫폼 무료"},
+   {t:"바로팜(주문·반품 등)이나 청구프로그램을 쓰시면서도 「이건 결국 내가 엑셀이나 종이로 따로 해야 한다」고 느끼는 작업은 무엇인가요?"},
+   {t:"월말에 세무사에게 자료를 넘길 때(과세·면세 구분, 매입 증빙)나 직원 스케줄·인수인계에서 가장 귀찮은 부분은 무엇인가요?"}]},
+  {name:"3. 새 도구에 대한 생각",qs:[
+   {t:"스마트폰으로 거래명세표나 반품약만 찍으면 도매상별 반품 엑셀과 장부 불일치 표가 자동으로 나오고, 기존 청구프로그램은 그대로 써도 된다면 실제로 매주 쓰실 것 같으신가요?",opts:{name:"사용 의향",type:"radio",v:["매주 쓸 것 같다","가끔 쓸 것 같다","잘 안 쓸 것 같다"]}},
+   {t:"반대로 약국에 새 AI 도구를 들일 때 제일 걱정되거나 꺼려지는 부분은 무엇인가요?",opts:{name:"걱정되는 점",type:"checkbox",v:["환자 개인정보","틀린 답의 책임","사용법이 복잡함","직원 교육","비용","기존 프로그램과 충돌"]}},
+   {t:"방금 말씀하신 제일 귀찮은 일 1가지를 매달 5~10시간 줄여 주고 반품 누락까지 막아 주는 도구가 나온다면, 월 얼마 선이면 고민 없이 결제하실 것 같나요? 주변 약사 모임에도 추천하실 의향이 있으신가요?",opts:{name:"월 결제 의향",type:"radio",v:["2만 원","4만 원","6만 원","그 이상도 가능","돈 내고는 안 씀"]},opts2:{name:"추천 의향",type:"radio",v:["추천하겠다","써 보고 결정","추천 안 함"]}}]}
+ ]},
+ ra:{title:"제약사 인허가(RA) 약사용",sections:[
+  {name:"1. RA 실무의 병목",qs:[
+   {t:"RA 실무에서 「전문 판단은 아닌데 시간과 신경을 가장 많이 갉아먹은 단순 반복 작업」 3가지를 꼽는다면 무엇인가요?"},
+   {t:"식약처 허가변경명령·통일조정 공고 확인부터 자사 품목 첨부문서 신구 대비표 작성, 포장 시안(아트워크) 오탈자 대조까지 보통 건당 시간이 얼마나 걸리나요? 실수할 뻔했던 아찔한 경험이 있었나요?"},
+   {t:"식약처 고시·민원인 안내서·ICH 가이드라인 개정을 평소 어떻게 추적하셨나요? (예: 매일 사이트 직접 접속, 협회 메일, 컨설팅사 뉴스레터 등) 놓쳐서 곤란했던 적이 있었나요?",opts:{name:"주로 쓰던 방법",type:"checkbox",v:["사이트 직접 접속","협회 메일","컨설팅사 뉴스레터","동료·단톡방","기타"]}},
+   {t:"CTD 작성(모듈 2 요약·수치 대조), 식약처 보완요청(Query) 대응, 변경허가 분류, 재심사→RMP 전환 중 본인이나 후배 입장에서 가장 막막하고 시간이 오래 걸린 업무는 어느 단계였나요?",opts:{name:"가장 힘든 단계",type:"radio",v:["CTD 작성·수치 대조","보완요청 대응","변경허가 분류","재심사→RMP 전환"]}},
+   {t:"해외 도입 품목이나 수출 업무에서 FDA·EMA·PMDA 허가자료 번역·용어 통일·국가별 갭 분석을 할 때 주로 외주 번역에 맡겼나요, 내부에서 직접 수정했나요? 가장 답답했던 점은 무엇인가요?"}]},
+  {name:"2. 회사 도구와 보안 장벽",qs:[
+   {t:"재직했던 회사(또는 업계 지인 회사)에서 Veeva·Freyr·셀타스퀘어 같은 유료 솔루션이나 사내 AI를 실제로 썼나요? 안 썼다면 가장 큰 이유는 무엇인가요?",opts:{name:"안 쓴 이유",type:"checkbox",v:["비용","구축 부담","보안","한국 식약처 미지원","필요 없음","실제로 썼음"]}},
+   {t:"제약사 RA팀이 외부 SaaS를 도입하려 할 때 보안팀·품질팀(QA)에서 절대 통과 못 시키는 선은 어디이고, 반대로 「공개자료만 쓰거나 파일을 저장하지 않으면 도입 가능한 선」은 어디라고 보시나요?"},
+   {t:"복직을 앞두고(또는 실무 중에) 최신 규정(2025 RMP 통합, eCTD v4.0, AI 심사관 등)을 따라잡거나 개인 역량을 유지하는 데 가장 도움이 될 만한 AI 도구나 정리 방식이 있을까요?"}]},
+  {name:"3. 서비스 아이디어",qs:[
+   {t:"아래 세 가지 중 팀장이나 본인이 가장 먼저 예산을 올릴 만한 것 1개를 고른다면 무엇이고, 이유는 무엇인가요?",opts:{name:"우선 선택",type:"radio",v:["① 통일조정 자동 감지 + 첨부문서 신구대비표·포장 오탈자 비교","② 식약처+ICH/FDA 규정 개정 요약 브리핑","③ PC에서만 도는 CTD 수치·형식 오류 검사기"]}},
+   {t:"고른 도구가 실무에 들어가려면 「이 기능만큼은 100% 정확해야 한다」(예: HWP 원문 보존, 조항 출처 링크, 변경 누락 0%)는 절대 조건은 무엇인가요?"},
+   {t:"① 개인 RA 실무자라면 규정 브리핑·검색 도구에 월 얼마까지 낼 의향이 있나요? ② 중소 제약사 RA팀·컨설팅사 법인 예산이라면 통일조정·첨부문서 자동화 SaaS에 월 얼마가 결재 통과 현실선일까요?",opts:{name:"① 개인 월 결제",type:"radio",v:["2만 원 이하","2~5만 원","5만 원 이상","돈 내고는 안 씀"]},opts2:{name:"② 법인 월 예산",type:"radio",v:["30만 원","50만 원","100만 원","그 이상","결재 어려움"]}}]}
+ ]}
+};
+let cur=null; const KEY="pharm-ai-survey-v1";
+const $=s=>document.querySelector(s);
+const store=()=>JSON.parse(localStorage.getItem(KEY)||"{}");
+function save(){ if(!cur)return; const d=store(); d.s=cur; d.who=$("#who").value; d[cur]=collect(); localStorage.setItem(KEY,JSON.stringify(d)); $("#sv").textContent="자동 저장됨"; prog(); }
+function optHtml(o,k){ if(!o)return""; return `<div class="sub">${o.name}</div><div class="opts">`+o.v.map(v=>`<label><input type="${o.type}" name="${k}" value="${v}">${v}</label>`).join("")+`</div>`; }
+function render(){
+  let n=0,h="";
+  S[cur].sections.forEach(sec=>{ h+=`<div class="sec">${sec.name}</div>`;
+    sec.qs.forEach(q=>{ n++; const k="q"+n;
+      h+=`<div class="card q"><label class="qt"><span class="no">Q${n}</span>${q.t}</label>${optHtml(q.opts,k+"a")}${optHtml(q.opts2,k+"b")}<textarea data-k="${k}" placeholder="${q.ph||"자유롭게 적어 주세요"}"></textarea></div>`; }); });
+  $("#qs").innerHTML=h; $("#form").classList.remove("hide");
+  const d=store()[cur]||{};
+  document.querySelectorAll("#form textarea").forEach(t=>t.value=d[t.dataset.k]||"");
+  document.querySelectorAll("#form input").forEach(i=>{ const v=d[i.name]; if(v&&(Array.isArray(v)?v.includes(i.value):v===i.value)) i.checked=true; });
+  prog();
+}
+function collect(){ const d={};
+  document.querySelectorAll("#form textarea").forEach(t=>{ if(t.value.trim()) d[t.dataset.k]=t.value.trim(); });
+  document.querySelectorAll("#form input:checked").forEach(i=>{ if(i.type==="radio") d[i.name]=i.value; else (d[i.name]=d[i.name]||[]).push(i.value); });
+  return d; }
+function prog(){ const d=collect(); let n=0,done=0;
+  S[cur].sections.forEach(s=>s.qs.forEach(()=>{ n++; const k="q"+n; if(d[k]||d[k+"a"]||d[k+"b"]) done++; }));
+  $("#pg").style.width=(done/n*100)+"%"; $("#pgt").textContent=`${done} / ${n} 문항 답함`; }
+function text(){ const d=collect(); let n=0;
+  let s=`[약사 AI 설문 응답 · ${S[cur].title}]\n응답자: ${$("#who").value||"(미기재)"}\n작성: ${new Date().toLocaleString("ko-KR",{timeZone:"Asia/Seoul"})}\n`;
+  S[cur].sections.forEach(sec=>{ s+=`\n■ ${sec.name}\n`; sec.qs.forEach(q=>{ n++; const k="q"+n;
+    s+=`\nQ${n}. ${q.t}\n`;
+    if(q.opts&&d[k+"a"]) s+=`  · ${q.opts.name}: ${[].concat(d[k+"a"]).join(", ")}\n`;
+    if(q.opts2&&d[k+"b"]) s+=`  · ${q.opts2.name}: ${[].concat(d[k+"b"]).join(", ")}\n`;
+    s+=`  → ${d[k]||"(답 없음)"}\n`; }); });
+  if(d.etc) s+=`\n■ 하고 싶은 말\n${d.etc}\n`; return s; }
+function toast(m){ const t=$("#toast"); t.textContent=m; t.classList.add("on"); setTimeout(()=>t.classList.remove("on"),2200); }
+async function copy(){ try{ await navigator.clipboard.writeText(text()); toast("복사했습니다. 대화창에 붙여 넣어 주세요."); }catch(e){ const a=document.createElement("textarea"); a.value=text(); document.body.appendChild(a); a.select(); document.execCommand("copy"); a.remove(); toast("복사했습니다."); } }
+document.querySelectorAll(".pick button").forEach(b=>b.onclick=()=>{ document.querySelectorAll(".pick button").forEach(x=>x.classList.remove("on")); b.classList.add("on"); if(cur) save(); cur=b.dataset.s; render(); save(); });
+document.addEventListener("input",e=>{ if(e.target.id==="who"||e.target.closest("#form")) save(); });
+document.addEventListener("change",e=>{ if(e.target.closest("#form")) save(); });
+$("#copy").onclick=copy;
+$("#share").onclick=async()=>{ const t=text(); if(navigator.share){ try{ await navigator.share({title:"약사 AI 설문 응답",text:t}); }catch(e){} } else copy(); };
+$("#dl").onclick=()=>{ const b=new Blob([text()],{type:"text/plain;charset=utf-8"}); const a=document.createElement("a"); a.href=URL.createObjectURL(b); a.download=`약사AI설문_${S[cur].title}_${($("#who").value||"응답").replace(/\s/g,"")}.txt`; a.click(); };
+(function init(){ const d=store(); if(d.who) $("#who").value=d.who; if(d.s){ document.querySelector(`.pick button[data-s="${d.s}"]`).classList.add("on"); cur=d.s; render(); } })();
+</script>
+</body>
+</html>
