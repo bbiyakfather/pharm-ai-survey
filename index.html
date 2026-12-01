@@ -70,7 +70,9 @@ textarea:focus,input:focus{outline:2px solid var(--pri2);border-color:var(--pri)
     <div class="q"><label class="qt">마지막으로 하고 싶은 말씀이 있으면 적어 주세요. (선택)</label><textarea data-k="etc"></textarea></div>
   </div>
   <div class="card actions">
-    <button class="btn p" id="share">응답 보내기 (카카오톡·문자 등)</button>
+    <button class="btn p" id="submit">제출하기</button>
+    <div class="sub" id="sendst" style="text-align:center;margin:6px 0 10px">쓰시는 내용은 자동으로 전달됩니다.</div>
+    <button class="btn s" id="share">카카오톡·문자로도 보내기</button>
     <button class="btn s" id="copy">응답 전체 복사하기</button>
     <button class="btn s" id="dl">응답 파일로 저장하기</button>
     <div class="note">「응답 보내기」를 누르면 휴대폰 공유 창이 열립니다. 설문을 보내 준 사람에게 카카오톡이나 문자로 보내 주세요. 공유 창이 안 뜨면 「응답 전체 복사하기」를 누른 뒤 대화창에 붙여 넣어 주시면 됩니다.</div>
@@ -150,10 +152,20 @@ async function copy(){ try{ await navigator.clipboard.writeText(text()); toast("
 document.querySelectorAll(".pick button").forEach(b=>b.onclick=()=>{ document.querySelectorAll(".pick button").forEach(x=>x.classList.remove("on")); b.classList.add("on"); if(cur) save(); cur=b.dataset.s; render(); save(); });
 document.addEventListener("input",e=>{ if(e.target.id==="who"||e.target.closest("#form")) save(); });
 document.addEventListener("change",e=>{ if(e.target.closest("#form")) save(); });
+const EP="https://homelab.tailca1141.ts.net:10000/survey";
+function rid(){ const d=store(); if(!d.rid){ d.rid=Date.now().toString(36)+Math.random().toString(36).slice(2,8); localStorage.setItem(KEY,JSON.stringify(d)); } return d.rid; }
+async function send(final){ if(!cur) return false; const a=collect(); if(!Object.keys(a).length && !final) return false;
+  try{ const r=await fetch(EP,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({survey:cur,rid:rid(),who:$("#who").value,final:!!final,answers:a,text:text(),sent_at:new Date().toISOString()}),keepalive:true});
+    if(r.ok){ $("#sendst").textContent=(final?"제출 완료":"자동 전달됨")+" · "+new Date().toLocaleTimeString("ko-KR"); return true; } }catch(e){}
+  $("#sendst").textContent="전달 실패 — 아래 카카오톡 버튼으로 보내 주세요"; return false; }
+let st=null; function later(){ clearTimeout(st); st=setTimeout(()=>send(false),3000); }
+document.addEventListener("input",later); document.addEventListener("change",later);
+$("#submit").onclick=async()=>{ if(await send(true)) toast("제출했습니다. 감사합니다!"); else toast("전달이 안 됐습니다. 카카오톡으로 보내 주세요."); };
+document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="hidden") send(false); });
 $("#copy").onclick=copy;
 $("#share").onclick=async()=>{ const t=text(); if(navigator.share){ try{ await navigator.share({title:"약사 AI 설문 응답",text:t}); }catch(e){} } else copy(); };
 $("#dl").onclick=()=>{ const b=new Blob([text()],{type:"text/plain;charset=utf-8"}); const a=document.createElement("a"); a.href=URL.createObjectURL(b); a.download=`약사AI설문_${S[cur].title}_${($("#who").value||"응답").replace(/\s/g,"")}.txt`; a.click(); };
-(function init(){ const d=store(); if(d.who) $("#who").value=d.who; if(d.s){ document.querySelector(`.pick button[data-s="${d.s}"]`).classList.add("on"); cur=d.s; render(); } })();
+(function init(){ const d=store(); if(d.who) $("#who").value=d.who; if(d.s){ document.querySelector(`.pick button[data-s="${d.s}"]`).classList.add("on"); cur=d.s; render(); send(false); } })();
 </script>
 </body>
 </html>
