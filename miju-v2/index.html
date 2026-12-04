@@ -162,9 +162,10 @@ textarea:focus,input:focus{outline:2px solid var(--pri2);border-color:var(--pri)
 <div class="card">
   <div style="font-weight:700;margin-bottom:10px">작성하시는 분을 선택해 주세요</div>
   <div class="pick" id="whoPick">
-    <button type="button" data-who="반향란 (개국약사)"><b>반향란 약사님</b><span>개국약사</span></button>
-    <button type="button" data-who="김송일 (근무약사)"><b>김송일 약사님</b><span>근무약사</span></button>
+    <button type="button" data-profile="ban" data-who="반향란 (개국약사)"><b>반향란 약사님</b><span>개국약사</span></button>
+    <button type="button" data-profile="kim" data-who="김송일 (근무약사)"><b>김송일 약사님</b><span>근무약사</span></button>
   </div>
+  <div class="sub" style="margin-top:8px">같은 휴대폰이나 약국 PC에서 두 분이 차례로 작성하실 때도 위 버튼을 누르면 응답이 따로 저장됩니다.</div>
   <div style="margin-top:12px">
     <div class="sub">직접 입력 또는 호칭 수정 (선택)</div>
     <input type="text" id="who" placeholder="위 버튼을 누르거나 성함을 적어 주세요">
@@ -372,11 +373,51 @@ const SECTIONS = [
 ];
 
 const $ = s => document.querySelector(s);
+function makeRid(prefix) {
+  return (prefix || "") + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+}
 function store() {
-  try { return JSON.parse(localStorage.getItem(KEY) || "{}"); } catch (e) { return {}; }
+  try {
+    const raw = JSON.parse(localStorage.getItem(KEY) || "{}");
+    if (!raw.profiles || typeof raw.profiles !== "object") raw.profiles = {};
+    return raw;
+  } catch (e) {
+    return { profiles: {} };
+  }
 }
 function saveStore(obj) {
   try { localStorage.setItem(KEY, JSON.stringify(obj)); } catch (e) {}
+}
+
+let curProfile = store().activeProfile || "other";
+
+function getProfile(key, defaultWho) {
+  const d = store();
+  if (!d.profiles[key]) {
+    d.profiles[key] = {
+      rid: makeRid(key === "ban" ? "b" : key === "kim" ? "k" : "o"),
+      who: defaultWho || "",
+      answers: {},
+      submitted: false
+    };
+    saveStore(d);
+  }
+  return d.profiles[key];
+}
+
+function updateProfile(key, updater) {
+  const d = store();
+  if (!d.profiles[key]) {
+    d.profiles[key] = {
+      rid: makeRid(key === "ban" ? "b" : key === "kim" ? "k" : "o"),
+      who: "",
+      answers: {},
+      submitted: false
+    };
+  }
+  updater(d.profiles[key], d);
+  saveStore(d);
+  return d.profiles[key];
 }
 
 function optHtml(o, k) {
@@ -384,6 +425,17 @@ function optHtml(o, k) {
   return `<div class="sub">${o.name}</div><div class="opts">` +
     o.v.map(v => `<label><input type="${o.type}" name="${k}" value="${v}">${v}</label>`).join("") +
     `</div>`;
+}
+
+function renderStatus(prof) {
+  const stEl = $("#sendst");
+  if (prof && prof.submitted) {
+    stEl.className = "sub saved";
+    stEl.textContent = "제출 완료" + (prof.lastSentTime ? " · " + prof.lastSentTime : "");
+  } else {
+    stEl.className = "sub";
+    stEl.textContent = "작성하시는 내용은 자동으로 저장·전달됩니다.";
+  }
 }
 
 function render() {
@@ -402,12 +454,19 @@ function render() {
   $("#qs").innerHTML = h;
   $("#form").classList.remove("hide");
 
-  const d = store().answers || {};
-  document.querySelectorAll("#form textarea").forEach(t => { t.value = d[t.dataset.k] || ""; });
-  document.querySelectorAll("#form input[type=radio], #form input[type=checkbox]").forEach(i => {
-    const v = d[i.name];
-    if (v && (Array.isArray(v) ? v.includes(i.value) : v === i.value)) i.checked = true;
+  const prof = getProfile(curProfile);
+  const a = prof.answers || {};
+  $("#who").value = prof.who || "";
+  document.querySelectorAll("#whoPick button").forEach(b => {
+    b.classList.toggle("on", b.dataset.profile === curProfile);
   });
+  document.querySelectorAll("#form textarea").forEach(t => { t.value = a[t.dataset.k] || ""; });
+  document.querySelectorAll("#form input[type=radio], #form input[type=checkbox]").forEach(i => {
+    const v = a[i.name];
+    i.checked = !!(v && (Array.isArray(v) ? v.includes(i.value) : v === i.value));
+  });
+  $("#sv").textContent = Object.keys(a).length ? "자동 저장됨" : "";
+  renderStatus(prof);
   prog();
 }
 
@@ -436,18 +495,22 @@ function prog() {
 }
 
 function saveLocal() {
-  const d = store();
-  d.who = $("#who").value.trim();
-  d.answers = collect();
-  saveStore(d);
+  const answers = collect();
+  const who = $("#who").value.trim();
+  updateProfile(curProfile, (prof, root) => {
+    prof.who = who;
+    prof.answers = answers;
+    root.activeProfile = curProfile;
+  });
   $("#sv").textContent = "자동 저장됨";
   prog();
 }
 
-function buildText() {
-  const d = collect();
+function buildText(answersObj, whoStr) {
+  const d = answersObj || collect();
+  const whoVal = (whoStr !== undefined ? whoStr : $("#who").value.trim()) || "(미기재)";
   let n = 0;
-  let s = `[미주약국 AX 2차 보완 설문 응답]\n응답자: ${$("#who").value.trim() || "(미기재)"}\n작성: ${new Date().toLocaleString("ko-KR", { timeZone: "Asia/Seoul" })}\n`;
+  let s = `[미주약국 AX 2차 보완 설문 응답]\n응답자: ${whoVal}\n작성: ${new Date().toLocaleString("ko-KR", { timeZone: "Asia/Seoul" })}\n`;
   SECTIONS.forEach(sec => {
     s += `\n■ ${sec.name}\n`;
     sec.qs.forEach(q => {
@@ -490,26 +553,22 @@ async function copyText() {
   }
 }
 
-function getRid() {
-  const d = store();
-  if (!d.rid) {
-    d.rid = Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
-    saveStore(d);
-  }
-  return d.rid;
-}
+let timer = null;
+async function send(final, profileOverride) {
+  const profKey = profileOverride || curProfile;
+  const prof = getProfile(profKey);
+  const isCurrent = (profKey === curProfile);
+  const answers = isCurrent ? collect() : (prof.answers || {});
+  const who = isCurrent ? $("#who").value.trim() : (prof.who || "");
 
-let submittedOnce = !!store().submitted;
-async function send(final) {
-  if (final) {
+  if (final && isCurrent) {
     clearTimeout(timer);
     timer = null;
-  } else if (submittedOnce || store().submitted) {
+  } else if (!final && prof.submitted) {
     final = true;
   }
-  const a = collect();
-  const who = $("#who").value.trim();
-  if (!Object.keys(a).length && !who && !final) return false;
+  if (!Object.keys(answers).length && !final) return false;
+
   const stEl = $("#sendst");
   try {
     const r = await fetch(EP, {
@@ -517,53 +576,73 @@ async function send(final) {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         survey: SURVEY_KIND,
-        rid: getRid(),
+        rid: prof.rid,
         who: who || "(미기재)",
         final: !!final,
-        answers: a,
-        text: buildText(),
+        answers,
+        text: buildText(answers, who),
         sent_at: new Date().toISOString()
       }),
       keepalive: true
     });
     if (r.ok) {
-      if (final) {
-        submittedOnce = true;
-        const d = store();
-        d.submitted = true;
-        saveStore(d);
+      const nowStr = new Date().toLocaleTimeString("ko-KR");
+      updateProfile(profKey, p => {
+        if (final) p.submitted = true;
+        p.lastSentTime = nowStr;
+      });
+      if (curProfile === profKey) {
+        stEl.className = "sub saved";
+        stEl.textContent = (final ? "제출 완료" : "자동 전달됨") + " · " + nowStr;
       }
-      stEl.className = "sub saved";
-      stEl.textContent = (final ? "제출 완료" : "자동 전달됨") + " · " + new Date().toLocaleTimeString("ko-KR");
       return true;
     }
   } catch (e) {}
-  stEl.className = "sub err";
-  stEl.textContent = "전달 실패 — 아래 「카카오톡·문자로도 보내기」 또는 「복사하기」를 이용해 주세요.";
+  if (curProfile === profKey) {
+    stEl.className = "sub err";
+    stEl.textContent = "전달 실패 — 아래 「카카오톡·문자로도 보내기」 또는 「복사하기」를 이용해 주세요.";
+  }
   return false;
 }
 
-let timer = null;
 function scheduleSend() {
   clearTimeout(timer);
-  timer = setTimeout(() => send(false), 2500);
+  const capturedProfile = curProfile;
+  timer = setTimeout(() => {
+    timer = null;
+    send(false, capturedProfile);
+  }, 2500);
 }
 
 document.querySelectorAll("#whoPick button").forEach(b => {
   b.onclick = () => {
-    document.querySelectorAll("#whoPick button").forEach(x => x.classList.remove("on"));
-    b.classList.add("on");
-    $("#who").value = b.dataset.who;
-    if ($("#form").classList.contains("hide")) render();
-    saveLocal();
-    scheduleSend();
+    const target = b.dataset.profile;
+    if (curProfile !== target) {
+      if (timer) {
+        clearTimeout(timer);
+        timer = null;
+        saveLocal();
+        send(false, curProfile);
+      } else {
+        saveLocal();
+      }
+      curProfile = target;
+      updateProfile(curProfile, (prof, root) => {
+        if (!prof.who) prof.who = b.dataset.who;
+        root.activeProfile = curProfile;
+      });
+      render();
+      toast(`${b.dataset.who} 작성 화면으로 전환했습니다.`);
+    } else {
+      $("#who").value = b.dataset.who;
+      saveLocal();
+    }
   };
 });
 
 $("#who").addEventListener("input", () => {
-  if ($("#form").classList.contains("hide") && $("#who").value.trim()) render();
   saveLocal();
-  scheduleSend();
+  if (Object.keys(collect()).length) scheduleSend();
 });
 
 document.addEventListener("input", e => {
@@ -573,12 +652,12 @@ document.addEventListener("change", e => {
   if (e.target.closest("#form")) { saveLocal(); scheduleSend(); }
 });
 document.addEventListener("visibilitychange", () => {
-  if (document.visibilityState === "hidden") send(false);
+  if (document.visibilityState === "hidden") send(false, curProfile);
 });
 
 $("#submit").onclick = async () => {
   saveLocal();
-  if (await send(true)) {
+  if (await send(true, curProfile)) {
     toast("제출이 완료되었습니다. 감사합니다!");
   } else {
     toast("자동 전달에 실패했습니다. 아래 카톡·복사 버튼을 눌러 주세요.");
@@ -603,15 +682,12 @@ $("#dl").onclick = () => {
 
 (function init() {
   const d = store();
-  if (d.who) {
-    $("#who").value = d.who;
-    document.querySelectorAll("#whoPick button").forEach(b => {
-      if (b.dataset.who === d.who) b.classList.add("on");
-    });
-  }
-  submittedOnce = !!d.submitted;
+  curProfile = d.activeProfile || "other";
   render();
-  if (d.answers && Object.keys(d.answers).length) send(submittedOnce);
+  const prof = getProfile(curProfile);
+  if (prof.answers && Object.keys(prof.answers).length) {
+    send(!!prof.submitted, curProfile);
+  }
 })();
 </script>
 </body>
