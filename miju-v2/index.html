@@ -499,7 +499,14 @@ function getRid() {
   return d.rid;
 }
 
+let submittedOnce = false;
 async function send(final) {
+  if (final) {
+    clearTimeout(timer);
+    timer = null;
+  } else if (submittedOnce) {
+    final = true;
+  }
   const a = collect();
   const who = $("#who").value.trim();
   if (!Object.keys(a).length && !who && !final) return false;
@@ -520,6 +527,7 @@ async function send(final) {
       keepalive: true
     });
     if (r.ok) {
+      if (final) submittedOnce = true;
       stEl.className = "sub saved";
       stEl.textContent = (final ? "제출 완료" : "자동 전달됨") + " · " + new Date().toLocaleTimeString("ko-KR");
       return true;
