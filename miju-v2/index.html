@@ -1,0 +1,604 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>미주약국 현장 맞춤 설문 (2차 보완 · 3분)</title>
+<style>
+:root{
+  --bg:#f4f7f6;
+  --card:#ffffff;
+  --ink:#162521;
+  --mute:#566b64;
+  --line:#dce4e1;
+  --pri:#0f766e;
+  --pri2:#e6f5f3;
+  --ok:#15803d;
+  --err:#b91c1c;
+}
+*{box-sizing:border-box}
+body{
+  margin:0;
+  background:var(--bg);
+  color:var(--ink);
+  font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard","Noto Sans KR","Malgun Gothic",sans-serif;
+  line-height:1.6;
+  font-size:16px;
+}
+.wrap{max-width:720px;margin:0 auto;padding:18px 14px 88px}
+header h1{font-size:22px;margin:6px 0 6px;letter-spacing:-0.02em}
+header p{color:var(--mute);margin:4px 0;font-size:15px}
+.badge{
+  display:inline-block;
+  background:var(--pri2);
+  color:var(--pri);
+  font-size:12.5px;
+  font-weight:700;
+  padding:3px 10px;
+  border-radius:999px;
+  margin-bottom:6px;
+}
+.card{
+  background:var(--card);
+  border:1px solid var(--line);
+  border-radius:14px;
+  padding:16px;
+  margin:12px 0;
+}
+.pick{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media (max-width:460px){.pick{grid-template-columns:1fr}}
+.pick button{
+  padding:14px 12px;
+  border:2px solid var(--line);
+  background:#fff;
+  border-radius:12px;
+  font-size:15.5px;
+  cursor:pointer;
+  text-align:left;
+  font-family:inherit;
+  color:var(--ink);
+}
+.pick button b{display:block;font-size:16.5px}
+.pick button span{color:var(--mute);font-size:13.5px}
+.pick button.on{border-color:var(--pri);background:var(--pri2)}
+.sec{
+  font-size:14.5px;
+  font-weight:800;
+  color:var(--pri);
+  margin:24px 0 6px;
+  letter-spacing:-0.01em;
+}
+.q label.qt{display:block;font-weight:700;margin-bottom:10px;font-size:15.5px}
+.q .no{
+  display:inline-block;
+  background:var(--pri);
+  color:#fff;
+  border-radius:6px;
+  font-size:12.5px;
+  padding:1px 7px;
+  margin-right:6px;
+  vertical-align:middle;
+}
+textarea,input[type=text]{
+  width:100%;
+  border:1px solid var(--line);
+  border-radius:10px;
+  padding:10px 12px;
+  font:inherit;
+  font-size:15px;
+  background:#fcfdfd;
+  color:var(--ink);
+}
+textarea{min-height:74px;resize:vertical}
+textarea:focus,input:focus{outline:2px solid var(--pri2);border-color:var(--pri)}
+.opts{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 10px}
+.opts label{
+  border:1px solid var(--line);
+  border-radius:999px;
+  padding:7px 13px;
+  cursor:pointer;
+  font-size:14.5px;
+  background:#fff;
+  display:inline-flex;
+  align-items:center;
+}
+.opts input{margin-right:6px;accent-color:var(--pri)}
+.opts label:has(input:checked){border-color:var(--pri);background:var(--pri2);font-weight:600}
+.sub{font-size:13.5px;color:var(--mute);margin:6px 0 4px}
+.bar{position:sticky;top:0;background:var(--bg);padding:8px 0;z-index:5}
+.prog{height:7px;background:var(--line);border-radius:7px;overflow:hidden}
+.prog i{display:block;height:100%;width:0;background:var(--pri);transition:width .2s}
+.prog-t{
+  display:flex;
+  justify-content:space-between;
+  font-size:13px;
+  color:var(--mute);
+  margin-top:4px;
+}
+.actions{display:flex;flex-direction:column;gap:10px}
+.btn{
+  padding:14px;
+  border-radius:12px;
+  border:0;
+  font-size:16px;
+  font-weight:700;
+  cursor:pointer;
+  font-family:inherit;
+}
+.btn.p{background:var(--pri);color:#fff}
+.btn.s{background:#fff;border:1px solid var(--line);color:var(--ink)}
+.note{font-size:13.5px;color:var(--mute)}
+.saved{color:var(--ok);font-weight:600}
+.err{color:var(--err);font-weight:700}
+.hide{display:none}
+.toast{
+  position:fixed;
+  left:50%;
+  bottom:22px;
+  transform:translateX(-50%);
+  background:#152520;
+  color:#fff;
+  padding:10px 16px;
+  border-radius:10px;
+  font-size:14px;
+  opacity:0;
+  transition:opacity .2s;
+  pointer-events:none;
+  z-index:20;
+  white-space:nowrap;
+}
+.toast.on{opacity:1}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <span class="badge">미주약국 AX · 2차 보완 설문</span>
+  <h1>미주약국 현장 맞춤 확인 설문 (약 3분)</h1>
+  <p>지난 1차 설문 내용을 바탕으로, 약국에 바로 쓸 <strong>결제·PG 대사기</strong>와 다음 도구를 실제 환경에 맞추기 위해 빠진 9가지만 여쭤봅니다.</p>
+  <p class="note">객관식 위주이며 주관식 칸은 비워 두셔도 제출됩니다. 환자 이름·주민번호 등 개인정보는 적지 말아 주세요.</p>
+</header>
+
+<div class="card">
+  <div style="font-weight:700;margin-bottom:10px">작성하시는 분을 선택해 주세요</div>
+  <div class="pick" id="whoPick">
+    <button type="button" data-who="반향란 (개국약사)"><b>반향란 약사님</b><span>개국약사</span></button>
+    <button type="button" data-who="김송일 (근무약사)"><b>김송일 약사님</b><span>근무약사</span></button>
+  </div>
+  <div style="margin-top:12px">
+    <div class="sub">직접 입력 또는 호칭 수정 (선택)</div>
+    <input type="text" id="who" placeholder="위 버튼을 누르거나 성함을 적어 주세요">
+  </div>
+</div>
+
+<div id="form" class="hide">
+  <div class="bar">
+    <div class="prog"><i id="pg"></i></div>
+    <div class="prog-t">
+      <span id="pgt">0 / 9 문항 답함</span>
+      <span id="sv" class="saved"></span>
+    </div>
+  </div>
+  <div id="qs"></div>
+  <div class="card">
+    <div class="q">
+      <label class="qt"><span class="no">부록</span>카톡으로 공유해 주실 수 있는 익명 자료가 있다면 골라 주세요 (선택)</label>
+      <div class="sub">복수 선택 가능 · 환자명·주민번호·상호는 가려도 됩니다</div>
+      <div class="opts">
+        <label><input type="checkbox" name="appendix" value="PIT3000 일마감 엑셀 첫 줄(열 이름) 캡처">PIT3000 일마감 엑셀 첫 줄(열 이름) 캡처</label>
+        <label><input type="checkbox" name="appendix" value="카드단말기·키오스크·PG 정산 엑셀 첫 줄 캡처">카드단말기·키오스크·PG 정산 엑셀 첫 줄 캡처</label>
+        <label><input type="checkbox" name="appendix" value="팜브릿지 미연동 종이 거래명세서 1장 사진">팜브릿지 미연동 종이 거래명세서 1장 사진</label>
+        <label><input type="checkbox" name="appendix" value="키오스크·단말기·QR리더기 업체명 사진">키오스크·단말기·QR리더기 업체명 사진</label>
+        <label><input type="checkbox" name="appendix" value="지금은 없음 (나중에 확인)">지금은 없음 (나중에 확인)</label>
+      </div>
+      <textarea data-k="etc" placeholder="추가로 꼭 반영되었으면 하는 점이나 궁금한 점을 자유롭게 적어 주세요 (선택)"></textarea>
+    </div>
+  </div>
+  <div class="card actions">
+    <button type="button" class="btn p" id="submit">제출하기</button>
+    <div class="sub" id="sendst" style="text-align:center;margin:4px 0 8px">작성하시는 내용은 자동으로 저장·전달됩니다.</div>
+    <button type="button" class="btn s" id="share">카카오톡·문자로도 보내기</button>
+    <button type="button" class="btn s" id="copy">응답 전체 복사하기</button>
+    <button type="button" class="btn s" id="dl">응답 텍스트로 저장하기</button>
+    <div class="note">답은 쓰시는 동안 자동으로 전달되며, 마지막에 「제출하기」를 누르시면 완료됩니다. 만약 「전달 실패」가 뜨면 「카카오톡·문자로도 보내기」나 「응답 전체 복사하기」로 보내 주세요.</div>
+  </div>
+</div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const SURVEY_KIND = "mijuax";
+const KEY = "miju-ax-survey-v2";
+const EP = "https://homelab.tailca1141.ts.net:10000/survey";
+
+const SECTIONS = [
+  {
+    name: "1. 다중결제 · PG 대사기 맞춤 (4문항)",
+    qs: [
+      {
+        t: "현재 엑셀(.xlsx/.xls)이나 CSV 파일로 내려받을 수 있는 내역은 어떤 것들인가요?",
+        opts: {
+          name: "내려받기 가능한 출처 (복수 선택)",
+          type: "checkbox",
+          v: [
+            "PIT3000 일마감·수납 내역",
+            "일반약 POS 매출 내역",
+            "카드단말기(VAN) 승인 내역",
+            "키오스크 정산 내역",
+            "카카오페이·제로페이·PG 정산",
+            "약국 통장 입금 내역",
+            "잘 모르겠음 (확인 필요)"
+          ]
+        },
+        ph: "예: PIT3000은 엑셀 가능, 키오스크는 관리자 웹 확인 필요 (생략 가능)"
+      },
+      {
+        t: "사용 중인 키오스크(월 16만)·포스(2만)·QR리더기(5만)·카드단말기·PG 업체명을 아시는 대로 골라 주세요.",
+        opts: {
+          name: "해당 업체 (복수 선택)",
+          type: "checkbox",
+          v: [
+            "크레소티(팜페이)",
+            "유비케어(유팜)",
+            "굿팜",
+            "NICE(나이스)",
+            "KICC / KIS / KOCES",
+            "잘 모르겠음 (기기·청구서 사진으로 공유)"
+          ]
+        },
+        ph: "아시는 업체명이나 단말기 모델명이 있으면 적어 주세요 (생략 가능)"
+      },
+      {
+        t: "팜택스에서 「PG대행사 ○○원」으로 물어볼 때, 실제로는 어떤 결제가 가장 자주 섞여 있나요?",
+        opts: {
+          name: "자주 섞이는 유형 (복수 선택)",
+          type: "checkbox",
+          v: [
+            "키오스크 결제",
+            "카카오페이·제로페이 등 간편결제",
+            "비급여 주사제(다이어트 등)",
+            "닥터나우 등 비대면 결제",
+            "일반약(과세) + 조제(면세) 합산 결제",
+            "계좌이체 / 무통장 입금",
+            "매번 다름"
+          ]
+        },
+        ph: "최근 팜택스에서 질문이 왔던 예시가 있으면 적어 주세요 (생략 가능)"
+      },
+      {
+        t: "청구 외 내역(당뇨소모성재료·금연·산재·닥터나우)과 별도 메모는 현재 어디에 정리해 두고 계신가요?",
+        opts: {
+          name: "현재 관리 방식 (복수 선택)",
+          type: "checkbox",
+          v: [
+            "약사전용 PC 엑셀 파일",
+            "종이 수첩·메모지",
+            "PIT3000 메모 기능",
+            "따로 모으지 않고 그때그때 확인",
+            "카톡 나에게 보내기 / 사진"
+          ]
+        },
+        ph: "별도 엑셀 파일에 주로 적어 두시는 항목이 있으면 알려 주세요 (생략 가능)"
+      }
+    ]
+  },
+  {
+    name: "2. 거래명세서 · 불용재고 빈틈 확인 (3문항)",
+    qs: [
+      {
+        t: "팜브릿지 자동입고가 안 되어 수기로 입력하는 도매상은 대략 몇 곳이고, 주당 명세서는 몇 장 정도인가요?",
+        opts: {
+          name: "미연동 도매상 수",
+          type: "radio",
+          v: ["1~2곳", "3~5곳", "6곳 이상", "잘 모르겠음"]
+        },
+        opts2: {
+          name: "주당 수기 명세서 장수",
+          type: "radio",
+          v: ["5장 미만", "5~15장", "15장 이상", "잘 모르겠음"]
+        },
+        ph: "주로 수기 입력하는 도매상이나 제약사가 있으면 적어 주세요 (생략 가능)"
+      },
+      {
+        t: "거래명세서 입력·검수 시 가장 자주 걸리는 단위·규격 오류는 어떤 유형인가요?",
+        opts: {
+          name: "자주 발생하는 오류 (복수 선택)",
+          type: "checkbox",
+          v: [
+            "박스(통) ↔ 정(캡슐) 수량 환산 실수",
+            "덕용 포장 ↔ 소포장 규격 혼동",
+            "단가·할인·할증 금액 차이",
+            "함량(mg)·제형 유사 품목 오입력",
+            "반품·품절 차감 누락"
+          ]
+        },
+        ph: "최근 헷갈렸던 사례가 있으면 짧게 적어 주세요 (생략 가능)"
+      },
+      {
+        t: "다이어트 주사제 등 고가 불용재고 손실을 줄이기 위해 가장 먼저 있으면 좋을 알림은 무엇인가요?",
+        opts: {
+          name: "가장 급한 기능 (복수 선택)",
+          type: "checkbox",
+          v: [
+            "유효기간 3·6개월 전 임박 알림",
+            "최근 3~6개월 무출고 약품 목록",
+            "도매상별 반품 가능 목록 자동 묶기",
+            "반품 보낸 뒤 14일 미정산 추적",
+            "소진 약품 주문 리스트 자동 정리"
+          ]
+        },
+        ph: "반품이 안 되는 고가 품목 중 특히 신경 쓰이는 항목이 있으면 적어 주세요 (생략 가능)"
+      }
+    ]
+  },
+  {
+    name: "3. PC 환경 · 프로그램 전환 계획 (2문항)",
+    qs: [
+      {
+        t: "PIT3000 → PM+20 무료 전환(12월) 계획과 현재 유지보수(A/S) 담당 업체가 있으신가요?",
+        opts: {
+          name: "PM+20 전환 계획",
+          type: "radio",
+          v: [
+            "당분간 PIT3000 유지 예정",
+            "12월 안에 PM+20 전환 예정",
+            "고민 중 (키오스크·기존 연동 걱정)",
+            "잘 모르겠음"
+          ]
+        },
+        opts2: {
+          name: "담당 A/S 업체",
+          type: "radio",
+          v: ["담당 A/S 업체 있음", "없음 (직접 관리)", "잘 모르겠음"]
+        },
+        ph: "A/S 업체명이나 전환 시 걱정되는 점이 있으면 적어 주세요 (생략 가능)"
+      },
+      {
+        t: "약국 PC 3대 중 PIT3000 메인(서버) PC와, 새 결제 대사기를 주로 열어 쓰실 PC는 어디인가요?",
+        opts: {
+          name: "메인(서버) PC 위치",
+          type: "radio",
+          v: ["약사전용 PC", "카운터 PC", "조제실 PC", "잘 모르겠음"]
+        },
+        opts2: {
+          name: "대사기를 주로 쓸 PC",
+          type: "radio",
+          v: ["약사전용 PC", "카운터 PC", "조제실 PC", "집·개인 노트북"]
+        },
+        ph: "예: 약사전용 PC에 크롬 설치되어 있음 등 (생략 가능)"
+      }
+    ]
+  }
+];
+
+const $ = s => document.querySelector(s);
+function store() {
+  try { return JSON.parse(localStorage.getItem(KEY) || "{}"); } catch (e) { return {}; }
+}
+function saveStore(obj) {
+  try { localStorage.setItem(KEY, JSON.stringify(obj)); } catch (e) {}
+}
+
+function optHtml(o, k) {
+  if (!o) return "";
+  return `<div class="sub">${o.name}</div><div class="opts">` +
+    o.v.map(v => `<label><input type="${o.type}" name="${k}" value="${v}">${v}</label>`).join("") +
+    `</div>`;
+}
+
+function render() {
+  let n = 0, h = "";
+  SECTIONS.forEach(sec => {
+    h += `<div class="sec">${sec.name}</div>`;
+    sec.qs.forEach(q => {
+      n++;
+      const k = "q" + n;
+      h += `<div class="card q"><label class="qt"><span class="no">Q${n}</span>${q.t}</label>` +
+        optHtml(q.opts, k + "a") +
+        optHtml(q.opts2, k + "b") +
+        `<textarea data-k="${k}" placeholder="${q.ph || "자유롭게 적어 주세요 (생략 가능)"}"></textarea></div>`;
+    });
+  });
+  $("#qs").innerHTML = h;
+  $("#form").classList.remove("hide");
+
+  const d = store().answers || {};
+  document.querySelectorAll("#form textarea").forEach(t => { t.value = d[t.dataset.k] || ""; });
+  document.querySelectorAll("#form input[type=radio], #form input[type=checkbox]").forEach(i => {
+    const v = d[i.name];
+    if (v && (Array.isArray(v) ? v.includes(i.value) : v === i.value)) i.checked = true;
+  });
+  prog();
+}
+
+function collect() {
+  const d = {};
+  document.querySelectorAll("#form textarea").forEach(t => {
+    if (t.value.trim()) d[t.dataset.k] = t.value.trim();
+  });
+  document.querySelectorAll("#form input:checked").forEach(i => {
+    if (i.type === "radio") d[i.name] = i.value;
+    else (d[i.name] = d[i.name] || []).push(i.value);
+  });
+  return d;
+}
+
+function prog() {
+  const d = collect();
+  let n = 0, done = 0;
+  SECTIONS.forEach(s => s.qs.forEach(() => {
+    n++;
+    const k = "q" + n;
+    if (d[k] || d[k + "a"] || d[k + "b"]) done++;
+  }));
+  $("#pg").style.width = (done / n * 100) + "%";
+  $("#pgt").textContent = `${done} / ${n} 문항 답함`;
+}
+
+function saveLocal() {
+  const d = store();
+  d.who = $("#who").value.trim();
+  d.answers = collect();
+  saveStore(d);
+  $("#sv").textContent = "자동 저장됨";
+  prog();
+}
+
+function buildText() {
+  const d = collect();
+  let n = 0;
+  let s = `[미주약국 AX 2차 보완 설문 응답]\n응답자: ${$("#who").value.trim() || "(미기재)"}\n작성: ${new Date().toLocaleString("ko-KR", { timeZone: "Asia/Seoul" })}\n`;
+  SECTIONS.forEach(sec => {
+    s += `\n■ ${sec.name}\n`;
+    sec.qs.forEach(q => {
+      n++;
+      const k = "q" + n;
+      s += `\nQ${n}. ${q.t}\n`;
+      if (q.opts && d[k + "a"]) s += `  · ${q.opts.name}: ${[].concat(d[k + "a"]).join(", ")}\n`;
+      if (q.opts2 && d[k + "b"]) s += `  · ${q.opts2.name}: ${[].concat(d[k + "b"]).join(", ")}\n`;
+      s += `  → ${d[k] || "(서술 생략)"}\n`;
+    });
+  });
+  if (d.appendix || d.etc) {
+    s += `\n■ 부록 · 추가 의견\n`;
+    if (d.appendix) s += `  · 공유 가능 익명 자료: ${[].concat(d.appendix).join(", ")}\n`;
+    if (d.etc) s += `  → ${d.etc}\n`;
+  }
+  return s;
+}
+
+function toast(m) {
+  const t = $("#toast");
+  t.textContent = m;
+  t.classList.add("on");
+  setTimeout(() => t.classList.remove("on"), 2400);
+}
+
+async function copyText() {
+  const t = buildText();
+  try {
+    await navigator.clipboard.writeText(t);
+    toast("응답 전체를 복사했습니다. 카톡에 붙여 넣어 주세요.");
+  } catch (e) {
+    const a = document.createElement("textarea");
+    a.value = t;
+    document.body.appendChild(a);
+    a.select();
+    document.execCommand("copy");
+    a.remove();
+    toast("응답 전체를 복사했습니다.");
+  }
+}
+
+function getRid() {
+  const d = store();
+  if (!d.rid) {
+    d.rid = Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+    saveStore(d);
+  }
+  return d.rid;
+}
+
+async function send(final) {
+  const a = collect();
+  const who = $("#who").value.trim();
+  if (!Object.keys(a).length && !who && !final) return false;
+  const stEl = $("#sendst");
+  try {
+    const r = await fetch(EP, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        survey: SURVEY_KIND,
+        rid: getRid(),
+        who: who || "(미기재)",
+        final: !!final,
+        answers: a,
+        text: buildText(),
+        sent_at: new Date().toISOString()
+      }),
+      keepalive: true
+    });
+    if (r.ok) {
+      stEl.className = "sub saved";
+      stEl.textContent = (final ? "제출 완료" : "자동 전달됨") + " · " + new Date().toLocaleTimeString("ko-KR");
+      return true;
+    }
+  } catch (e) {}
+  stEl.className = "sub err";
+  stEl.textContent = "전달 실패 — 아래 「카카오톡·문자로도 보내기」 또는 「복사하기」를 이용해 주세요.";
+  return false;
+}
+
+let timer = null;
+function scheduleSend() {
+  clearTimeout(timer);
+  timer = setTimeout(() => send(false), 2500);
+}
+
+document.querySelectorAll("#whoPick button").forEach(b => {
+  b.onclick = () => {
+    document.querySelectorAll("#whoPick button").forEach(x => x.classList.remove("on"));
+    b.classList.add("on");
+    $("#who").value = b.dataset.who;
+    if ($("#form").classList.contains("hide")) render();
+    saveLocal();
+    scheduleSend();
+  };
+});
+
+$("#who").addEventListener("input", () => {
+  if ($("#form").classList.contains("hide") && $("#who").value.trim()) render();
+  saveLocal();
+  scheduleSend();
+});
+
+document.addEventListener("input", e => {
+  if (e.target.closest("#form")) { saveLocal(); scheduleSend(); }
+});
+document.addEventListener("change", e => {
+  if (e.target.closest("#form")) { saveLocal(); scheduleSend(); }
+});
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "hidden") send(false);
+});
+
+$("#submit").onclick = async () => {
+  saveLocal();
+  if (await send(true)) {
+    toast("제출이 완료되었습니다. 감사합니다!");
+  } else {
+    toast("자동 전달에 실패했습니다. 아래 카톡·복사 버튼을 눌러 주세요.");
+  }
+};
+
+$("#copy").onclick = copyText;
+$("#share").onclick = async () => {
+  const t = buildText();
+  if (navigator.share) {
+    try { await navigator.share({ title: "미주약국 2차 보완 설문 응답", text: t }); return; } catch (e) {}
+  }
+  copyText();
+};
+$("#dl").onclick = () => {
+  const b = new Blob([buildText()], { type: "text/plain;charset=utf-8" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(b);
+  a.download = `미주약국_2차설문_${($("#who").value.trim() || "응답").replace(/\s+/g, "")}.txt`;
+  a.click();
+};
+
+(function init() {
+  const d = store();
+  if (d.who) {
+    $("#who").value = d.who;
+    document.querySelectorAll("#whoPick button").forEach(b => {
+      if (b.dataset.who === d.who) b.classList.add("on");
+    });
+  }
+  render();
+  if (d.answers && Object.keys(d.answers).length) send(false);
+})();
+</script>
+</body>
+</html>
