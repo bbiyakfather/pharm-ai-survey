@@ -183,11 +183,11 @@ textarea:focus,input:focus{outline:2px solid var(--pri2);border-color:var(--pri)
   <div class="card">
     <div class="q">
       <label class="qt"><span class="no">부록</span>카톡으로 공유해 주실 수 있는 익명 자료가 있다면 골라 주세요 (선택)</label>
-      <div class="sub">복수 선택 가능 · 환자명·주민번호·상호는 가려도 됩니다</div>
+      <div class="sub">복수 선택 가능 · 상호·금액·환자 정보(이름·주민번호)는 가리고 보내 주세요</div>
       <div class="opts">
         <label><input type="checkbox" name="appendix" value="PIT3000 일마감 엑셀 첫 줄(열 이름) 캡처">PIT3000 일마감 엑셀 첫 줄(열 이름) 캡처</label>
         <label><input type="checkbox" name="appendix" value="카드단말기·키오스크·PG 정산 엑셀 첫 줄 캡처">카드단말기·키오스크·PG 정산 엑셀 첫 줄 캡처</label>
-        <label><input type="checkbox" name="appendix" value="팜브릿지 미연동 종이 거래명세서 1장 사진">팜브릿지 미연동 종이 거래명세서 1장 사진</label>
+        <label><input type="checkbox" name="appendix" value="팜브릿지 미연동 종이 거래명세서 1장 사진 (상호·금액 가림)">팜브릿지 미연동 종이 거래명세서 1장 사진 (상호·금액 가림)</label>
         <label><input type="checkbox" name="appendix" value="키오스크·단말기·QR리더기 업체명 사진">키오스크·단말기·QR리더기 업체명 사진</label>
         <label><input type="checkbox" name="appendix" value="지금은 없음 (나중에 확인)">지금은 없음 (나중에 확인)</label>
       </div>
@@ -499,12 +499,12 @@ function getRid() {
   return d.rid;
 }
 
-let submittedOnce = false;
+let submittedOnce = !!store().submitted;
 async function send(final) {
   if (final) {
     clearTimeout(timer);
     timer = null;
-  } else if (submittedOnce) {
+  } else if (submittedOnce || store().submitted) {
     final = true;
   }
   const a = collect();
@@ -527,7 +527,12 @@ async function send(final) {
       keepalive: true
     });
     if (r.ok) {
-      if (final) submittedOnce = true;
+      if (final) {
+        submittedOnce = true;
+        const d = store();
+        d.submitted = true;
+        saveStore(d);
+      }
       stEl.className = "sub saved";
       stEl.textContent = (final ? "제출 완료" : "자동 전달됨") + " · " + new Date().toLocaleTimeString("ko-KR");
       return true;
@@ -604,8 +609,9 @@ $("#dl").onclick = () => {
       if (b.dataset.who === d.who) b.classList.add("on");
     });
   }
+  submittedOnce = !!d.submitted;
   render();
-  if (d.answers && Object.keys(d.answers).length) send(false);
+  if (d.answers && Object.keys(d.answers).length) send(submittedOnce);
 })();
 </script>
 </body>
